@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trending TikTok Tag Generator</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-neutral-950 text-neutral-100 min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="w-full max-w-md bg-neutral-900 border border-neutral-800 p-6 rounded-2xl shadow-xl">
+        <h1 class="text-2xl font-bold mb-2 text-center bg-gradient-to-r from-pink-500 to-cyan-400 bg-clip-text text-transparent">
+            TikTok Tag Generator
+        </h1>
+        <p class="text-xs text-neutral-400 text-center mb-6">Convert your thoughts into optimized, structured short-form descriptions.</p>
+
+        <div class="space-y-4">
+            <textarea id="description" rows="4" 
+                class="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-3 text-sm focus:outline-none focus:border-cyan-500 transition-colors placeholder-neutral-600 resize-none"
+                placeholder="Type your sloppy drafts or raw caption thoughts here..."></textarea>
+            
+            <button id="generateBtn" onclick="generateTags()" 
+                class="w-full bg-neutral-100 text-neutral-950 hover:bg-neutral-200 font-semibold text-sm py-3 rounded-xl transition-all active:scale-[0.98] cursor-pointer">
+                Scrape & Generate Top 5
+            </button>
+        </div>
+
+        <!-- Hidden result containers, updates dynamically -->
+        <div id="resultContainer" class="mt-6 hidden space-y-4">
+            <div>
+                <span class="text-xs font-semibold text-neutral-400 uppercase tracking-wider block mb-2">Top 5 Hashtags</span>
+                <div id="hashtagList" class="flex flex-wrap gap-2 p-3 bg-neutral-950 border border-neutral-800 rounded-xl"></div>
+            </div>
+
+            <div>
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Ready-to-Post Copy</span>
+                    <button onclick="copyFullCaption()" class="text-xs text-cyan-400 hover:underline cursor-pointer">Copy Full Block</button>
+                </div>
+                <textarea id="fullCaptionBox" rows="5" readonly 
+                    class="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-3 text-xs text-neutral-300 focus:outline-none resize-none font-mono"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let fullBundleText = "";
+
+        async function generateTags() {
+            const desc = document.getElementById('description').value;
+            if(!desc.trim()) return alert("Please type your context draft first!");
+
+            const btn = document.getElementById('generateBtn');
+            const resultBox = document.getElementById('resultContainer');
+            const list = document.getElementById('hashtagList');
+            const captionBox = document.getElementById('fullCaptionBox');
+            
+            btn.innerText = "Analyzing Metadata...";
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('https://tiktoktrendinghashtags.onrender.com/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ description: desc })
+                });
+                
+                const data = await response.json();
+                list.innerHTML = '';
+                
+                // Inject individual keyword nodes
+                data.hashtags.forEach(tag => {
+                    const span = document.createElement('span');
+                    span.className = "bg-neutral-900 border border-neutral-800 px-3 py-1 rounded-full text-xs text-cyan-400 font-medium";
+                    span.innerText = tag;
+                    list.appendChild(span);
+                });
+                
+                // Populate the fully combined text container block
+                captionBox.value = data.ready_to_post;
+                fullBundleText = data.ready_to_post;
+                
+                resultBox.classList.remove('hidden');
+            } catch (err) {
+                alert("Could not process request against the platform handler.");
+            } finally {
+                btn.innerText = "Scrape & Generate Top 5";
+                btn.disabled = false;
+            }
+        }
+
+        function copyFullCaption() {
+            if(!fullBundleText) return;
+            navigator.clipboard.writeText(fullBundleText);
+            alert("Entire block copied! Ready to paste into TikTok.");
+        }
+    </script>
+</body>
+</html>
